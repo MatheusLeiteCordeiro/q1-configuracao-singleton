@@ -23,3 +23,4 @@ acessar individualmente os campos do arquivo.
 Todos os prompts usados e os ajustes feitos sobre as respostas da IA estão registrados em
 [`PROMPTS.md`](PROMPTS.md). Cada etapa sugerida pela IA corresponde a um commit — leia o
 histórico (`git log --reverse`) para acompanhar a evolução da solução.
+
