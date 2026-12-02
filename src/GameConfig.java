@@ -29,24 +29,32 @@ public class GameConfig {
 
     private static final Path ARQUIVO = Path.of("config.ini");
 
-    /** A única instância, criada na primeira chamada a getInstance(). */
-    private static GameConfig instancia;
-
     /** Privado: ninguém fora da classe consegue fazer new GameConfig(). */
     private GameConfig(Path arquivo) throws IOException {
         carregar(arquivo);
     }
 
-    /** Ponto de acesso global: lê o arquivo só na primeira vez. */
-    public static GameConfig getInstance() {
-        if (instancia == null) {
+    /**
+     * Holder idiom: a JVM só carrega a classe Holder na primeira chamada a
+     * getInstance(), e a inicialização de classe é thread-safe por garantia
+     * da própria JVM. Resultado: criação preguiçosa, uma única leitura do
+     * arquivo e nenhum synchronized nas chamadas seguintes.
+     */
+    private static class Holder {
+        private static final GameConfig INSTANCIA = criar();
+
+        private static GameConfig criar() {
             try {
-                instancia = new GameConfig(ARQUIVO);
+                return new GameConfig(ARQUIVO);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
         }
-        return instancia;
+    }
+
+    /** Ponto de acesso global: lê o arquivo só na primeira vez. */
+    public static GameConfig getInstance() {
+        return Holder.INSTANCIA;
     }
 
     /** Lê o arquivo chave=valor e preenche os campos. */
