@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Representa o arquivo de configuração do jogo (config.ini).
@@ -28,6 +29,13 @@ public class GameConfig {
     private boolean noOperation;
 
     private static final Path ARQUIVO = Path.of("config.ini");
+
+    /** Quantas vezes o arquivo foi lido do disco (deve ser sempre 1). */
+    private static final AtomicInteger leituras = new AtomicInteger();
+
+    public static int getLeituras() {
+        return leituras.get();
+    }
 
     /** Privado: ninguém fora da classe consegue fazer new GameConfig(). */
     private GameConfig(Path arquivo) throws IOException {
@@ -59,6 +67,8 @@ public class GameConfig {
 
     /** Lê o arquivo chave=valor e preenche os campos. */
     private void carregar(Path arquivo) throws IOException {
+        leituras.incrementAndGet();
+        System.out.println("[GameConfig] Lendo " + arquivo + " do disco...");
         for (String linha : Files.readAllLines(arquivo)) {
             if (linha.isBlank()) {
                 continue;
@@ -108,4 +118,29 @@ public class GameConfig {
     public String getWorkingDirectory() { return workingDirectory; }
     public boolean isWaitForExit() { return waitForExit; }
     public boolean isNoOperation() { return noOperation; }
+
+    /** Todos os dados do arquivo, no formato original chave=valor. */
+    @Override
+    public String toString() {
+        return String.join(System.lineSeparator(),
+                "AppId=" + appId,
+                "UserName=" + userName,
+                "Language=" + language,
+                "Offline=" + bit(offline),
+                "AutoDLC=" + bit(autoDlc),
+                "BuildId=" + buildId,
+                "DLCName=" + dlcName,
+                "UpdateDB=" + bit(updateDb),
+                "Signature=" + signature,
+                "WindowInfo=" + windowInfo,
+                "LVWindowInfo=" + lvWindowInfo,
+                "ApplicationPath=" + applicationPath,
+                "WorkingDirectory=" + workingDirectory,
+                "WaitForExit=" + bit(waitForExit),
+                "NoOperation=" + bit(noOperation));
+    }
+
+    private static String bit(boolean valor) {
+        return valor ? "1" : "0";
+    }
 }
