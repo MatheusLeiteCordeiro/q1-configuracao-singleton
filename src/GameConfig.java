@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -55,7 +56,9 @@ public class GameConfig {
             try {
                 return new GameConfig(ARQUIVO);
             } catch (IOException e) {
-                throw new UncheckedIOException(e);
+                // Falha cedo com mensagem clara, em vez de seguir com campos zerados.
+                throw new UncheckedIOException(
+                        "Nao foi possivel ler " + ARQUIVO.toAbsolutePath(), e);
             }
         }
     }
@@ -69,27 +72,39 @@ public class GameConfig {
     private void carregar(Path arquivo) throws IOException {
         leituras.incrementAndGet();
         System.out.println("[GameConfig] Lendo " + arquivo + " do disco...");
-        for (String linha : Files.readAllLines(arquivo)) {
+        List<String> linhas = Files.readAllLines(arquivo);
+        for (int i = 0; i < linhas.size(); i++) {
+            String linha = linhas.get(i);
             if (linha.isBlank()) {
                 continue;
             }
             // Separa só no PRIMEIRO '=': WindowInfo e LVWindowInfo são Base64
             // e terminam em '=' / '==', que split("=") jogaria fora.
             String[] partes = linha.split("=", 2);
-            String chave = partes[0].trim();
-            String valor = partes.length > 1 ? partes[1].trim() : "";
-            atribuir(chave, valor);
+            if (partes.length < 2) {
+                throw new IllegalStateException(
+                        arquivo + ", linha " + (i + 1) + ": esperado chave=valor, veio '" + linha + "'");
+            }
+            atribuir(partes[0].trim(), partes[1].trim());
+        }
+    }
+
+    private static long numero(String chave, String valor) {
+        try {
+            return Long.parseLong(valor);
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException(chave + " deve ser numerico, veio '" + valor + "'", e);
         }
     }
 
     private void atribuir(String chave, String valor) {
         switch (chave) {
-            case "AppId" -> appId = Long.parseLong(valor);
+            case "AppId" -> appId = numero(chave, valor);
             case "UserName" -> userName = valor;
             case "Language" -> language = valor;
             case "Offline" -> offline = "1".equals(valor);
             case "AutoDLC" -> autoDlc = "1".equals(valor);
-            case "BuildId" -> buildId = Long.parseLong(valor);
+            case "BuildId" -> buildId = numero(chave, valor);
             case "DLCName" -> dlcName = valor;
             case "UpdateDB" -> updateDb = "1".equals(valor);
             case "Signature" -> signature = valor;
@@ -99,7 +114,7 @@ public class GameConfig {
             case "WorkingDirectory" -> workingDirectory = valor; // pode ser vazio
             case "WaitForExit" -> waitForExit = "1".equals(valor);
             case "NoOperation" -> noOperation = "1".equals(valor);
-            default -> { /* chave desconhecida: ignorada por enquanto */ }
+            default -> System.err.println("[GameConfig] Aviso: chave desconhecida ignorada: " + chave);
         }
     }
 
