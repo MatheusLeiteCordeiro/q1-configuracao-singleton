@@ -1,3 +1,7 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /**
  * Representa o arquivo de configuração do jogo (config.ini).
  * Cada chave do arquivo vira um campo com o tipo adequado, para que outros
@@ -21,6 +25,46 @@ public class GameConfig {
     private String workingDirectory;
     private boolean waitForExit;
     private boolean noOperation;
+
+    GameConfig(Path arquivo) throws IOException {
+        carregar(arquivo);
+    }
+
+    /** Lê o arquivo chave=valor e preenche os campos. */
+    private void carregar(Path arquivo) throws IOException {
+        for (String linha : Files.readAllLines(arquivo)) {
+            if (linha.isBlank()) {
+                continue;
+            }
+            // Separa só no PRIMEIRO '=': WindowInfo e LVWindowInfo são Base64
+            // e terminam em '=' / '==', que split("=") jogaria fora.
+            String[] partes = linha.split("=", 2);
+            String chave = partes[0].trim();
+            String valor = partes.length > 1 ? partes[1].trim() : "";
+            atribuir(chave, valor);
+        }
+    }
+
+    private void atribuir(String chave, String valor) {
+        switch (chave) {
+            case "AppId" -> appId = Long.parseLong(valor);
+            case "UserName" -> userName = valor;
+            case "Language" -> language = valor;
+            case "Offline" -> offline = "1".equals(valor);
+            case "AutoDLC" -> autoDlc = "1".equals(valor);
+            case "BuildId" -> buildId = Long.parseLong(valor);
+            case "DLCName" -> dlcName = valor;
+            case "UpdateDB" -> updateDb = "1".equals(valor);
+            case "Signature" -> signature = valor;
+            case "WindowInfo" -> windowInfo = valor;
+            case "LVWindowInfo" -> lvWindowInfo = valor;
+            case "ApplicationPath" -> applicationPath = valor;
+            case "WorkingDirectory" -> workingDirectory = valor; // pode ser vazio
+            case "WaitForExit" -> waitForExit = "1".equals(valor);
+            case "NoOperation" -> noOperation = "1".equals(valor);
+            default -> { /* chave desconhecida: ignorada por enquanto */ }
+        }
+    }
 
     public long getAppId() { return appId; }
     public String getUserName() { return userName; }
