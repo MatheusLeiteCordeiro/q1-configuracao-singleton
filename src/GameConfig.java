@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -26,8 +27,26 @@ public class GameConfig {
     private boolean waitForExit;
     private boolean noOperation;
 
-    GameConfig(Path arquivo) throws IOException {
+    private static final Path ARQUIVO = Path.of("config.ini");
+
+    /** A única instância, criada na primeira chamada a getInstance(). */
+    private static GameConfig instancia;
+
+    /** Privado: ninguém fora da classe consegue fazer new GameConfig(). */
+    private GameConfig(Path arquivo) throws IOException {
         carregar(arquivo);
+    }
+
+    /** Ponto de acesso global: lê o arquivo só na primeira vez. */
+    public static GameConfig getInstance() {
+        if (instancia == null) {
+            try {
+                instancia = new GameConfig(ARQUIVO);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return instancia;
     }
 
     /** Lê o arquivo chave=valor e preenche os campos. */
